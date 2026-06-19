@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+google-generativeai
+psycopg2-binary
+SQLAlchemy
+python-dotenv
+python-multipart
+PyPDF2
+python-docx
