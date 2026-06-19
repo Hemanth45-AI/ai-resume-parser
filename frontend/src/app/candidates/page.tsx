@@ -3,13 +3,10 @@
 import Link from 'next/link';
 import { Users, Search, Filter } from 'lucide-react';
 
+import { useCandidates } from '@/context/CandidateContext';
+
 export default function CandidatesList() {
-  const candidates = [
-    { id: 1, name: 'Alex Sterling', role: 'Senior Full Stack Engineer', score: 92, stage: 'Interviewed' },
-    { id: 2, name: 'Sarah Chen', role: 'Product Manager', score: 88, stage: 'Screened' },
-    { id: 3, name: 'Marcus Johnson', role: 'Frontend Developer', score: 75, stage: 'Applied' },
-    { id: 4, name: 'Elena Rodriguez', role: 'Backend Engineer', score: 95, stage: 'Hired' },
-  ];
+  const { candidates } = useCandidates();
 
   return (
     <div className="flex flex-col gap-6">

@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
     try {
       const apiKey = process.env.GEMINI_API_KEY || 'dummy-key-for-local-dev';
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -51,25 +51,20 @@ export async function POST(req: Request) {
       });
 
       const data = await response.json();
-      const responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      
+      if (!response.ok) {
+        throw new Error(data.error?.message || 'Gemini API Error');
+      }
+      
+      let responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      responseText = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
+      
       const parsedData = JSON.parse(responseText);
       
       return NextResponse.json({ parsed_data: parsedData });
-    } catch (apiError) {
-      console.log('Falling back to mock data due to API error:', apiError);
-      return NextResponse.json({
-        parsed_data: {
-          full_name: "Jane Doe",
-          email: "jane@example.com",
-          phone: "555-0192",
-          skills: ["Python", "React", "Node.js", "AWS"],
-          work_experience: [{"company": "Tech Corp", "title": "Software Engineer", "start_date": "2020", "end_date": "Present", "description": "Developed scalable web applications."}],
-          education: [{"institution": "State University", "degree": "BS Computer Science", "year": "2019"}],
-          certifications: ["AWS Certified Developer"],
-          confidence_scores: {"full_name": 98, "email": 99, "skills": 95},
-          career_stage: "Mid"
-        }
-      });
+    } catch (apiError: any) {
+      console.error('Gemini API Error:', apiError);
+      return NextResponse.json({ error: apiError.message || 'Failed to communicate with Gemini API' }, { status: 500 });
     }
 
   } catch (error) {

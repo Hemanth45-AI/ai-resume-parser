@@ -21,7 +21,7 @@ export async function POST(req: Request) {
 
     try {
       const apiKey = process.env.GEMINI_API_KEY || 'dummy-key-for-local-dev';
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -32,20 +32,19 @@ export async function POST(req: Request) {
       });
 
       const data = await response.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      const prediction = JSON.parse(text);
+      
+      if (!response.ok) {
+        throw new Error(data.error?.message || 'Gemini API Error');
+      }
+
+      let responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      responseText = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const prediction = JSON.parse(responseText);
       
       return NextResponse.json(prediction);
-    } catch (apiError) {
-      console.log('Falling back to mock data due to API error:', apiError);
-      return NextResponse.json({
-        current_level: "Mid-Level Engineer",
-        predicted_next_role: "Senior Engineer",
-        confidence: 78,
-        predicted_timeline: "2 years",
-        skill_gaps_to_bridge: ["System Design", "Cloud Architecture"],
-        recommended_learning_paths: ["AWS Solutions Architect", "Distributed Systems Course"]
-      });
+    } catch (apiError: any) {
+      console.error('Gemini API Error:', apiError);
+      return NextResponse.json({ error: apiError.message || 'Failed to communicate with Gemini API' }, { status: 500 });
     }
 
   } catch (error) {

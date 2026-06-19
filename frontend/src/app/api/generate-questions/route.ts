@@ -18,7 +18,7 @@ export async function POST(req: Request) {
 
     try {
       const apiKey = process.env.GEMINI_API_KEY || 'dummy-key-for-local-dev';
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -29,23 +29,19 @@ export async function POST(req: Request) {
       });
 
       const data = await response.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      const questions = JSON.parse(text);
+      
+      if (!response.ok) {
+        throw new Error(data.error?.message || 'Gemini API Error');
+      }
+
+      let responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      responseText = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const questions = JSON.parse(responseText);
       
       return NextResponse.json(questions);
-    } catch (apiError) {
-      console.log('Falling back to mock data due to API error:', apiError);
-      return NextResponse.json({
-        questions: [
-          {
-            question_text: "Describe a challenging problem you solved recently.",
-            type: "technical",
-            difficulty: "medium",
-            expected_answer_points: ["Clear problem statement", "Explanation of approach", "Outcome"],
-            time_limit_seconds: 120
-          }
-        ]
-      });
+    } catch (apiError: any) {
+      console.error('Gemini API Error:', apiError);
+      return NextResponse.json({ error: apiError.message || 'Failed to communicate with Gemini API' }, { status: 500 });
     }
 
   } catch (error) {

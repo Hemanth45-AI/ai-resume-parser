@@ -3,19 +3,26 @@
 import { useState } from 'react';
 import { FileUploadDropzone } from '@/components/ui/FileUploadDropzone';
 import { CheckCircle, AlertCircle, TrendingUp, Briefcase, GraduationCap, Code } from 'lucide-react';
+import { useCandidates } from '@/context/CandidateContext';
 
 export default function ResumesPage() {
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [parsedData, setParsedData] = useState<any>(null);
 
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  
+  const { addCandidate } = useCandidates();
+
   const handleFileSelect = (selectedFile: File) => {
     setFile(selectedFile);
+    setErrorMsg(null);
   };
 
   const handleParse = async () => {
     if (!file) return;
     setIsUploading(true);
+    setErrorMsg(null);
 
     try {
       const formData = new FormData();
@@ -28,11 +35,39 @@ export default function ResumesPage() {
 
       if (response.ok) {
         const data = await response.json();
-        setParsedData(data.parsed_data);
+        const parsed = data.parsed_data;
+        setParsedData(parsed);
+
+        // Calculate a score average from confidence scores or default to 85
+        let score = 85;
+        if (parsed.confidence_scores) {
+          const scores = Object.values(parsed.confidence_scores) as number[];
+          if (scores.length > 0) {
+            score = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+          }
+        }
+
+        addCandidate({
+          name: parsed.full_name || 'Unknown Candidate',
+          role: parsed.career_stage ? `${parsed.career_stage} Engineer` : 'Software Engineer',
+          score,
+          stage: 'Applied',
+          skills: parsed.skills || [],
+          email: parsed.email || '',
+          phone: parsed.phone || '',
+          work_experience: parsed.work_experience || [],
+          education: parsed.education || [],
+          certifications: parsed.certifications || [],
+          confidence_scores: parsed.confidence_scores || {},
+          career_stage: parsed.career_stage || ''
+        });
       } else {
-        console.error('Failed to parse resume');
+        const errData = await response.json();
+        setErrorMsg(errData.error || 'Failed to parse resume');
+        console.error('Failed to parse resume:', errData);
       }
     } catch (error) {
+      setErrorMsg('Network error occurred.');
       console.error('Error uploading file:', error);
     } finally {
       setIsUploading(false);
@@ -53,15 +88,20 @@ export default function ResumesPage() {
             <h2 className="text-xl font-semibold mb-4 text-white">Upload Document</h2>
             <FileUploadDropzone onFileSelect={handleFileSelect} isUploading={isUploading} />
             
-            <div className="mt-6 flex justify-end">
-              <button 
-                onClick={handleParse}
-                disabled={!file || isUploading}
-                className="bg-violet-600 hover:bg-violet-500 text-white font-medium py-2 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(124,58,237,0.5)]"
-              >
-                {isUploading ? 'Parsing...' : 'Parse Resume'}
-              </button>
-            </div>
+            <div className="flex justify-end mt-4 gap-4 items-center">
+            {errorMsg && (
+              <div className="text-red-500 text-sm bg-red-500/10 px-4 py-2 rounded-md">
+                {errorMsg}
+              </div>
+            )}
+            <button
+              onClick={handleParse}
+              disabled={!file || isUploading}
+              className="bg-violet-600 hover:bg-violet-500 text-white font-medium py-2 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(124,58,237,0.5)]"
+            >
+              {isUploading ? 'Parsing...' : 'Parse Resume'}
+            </button>
+          </div>
           </div>
           
           {file && !parsedData && !isUploading && (

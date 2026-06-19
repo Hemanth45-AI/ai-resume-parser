@@ -1,3 +1,5 @@
+'use client';
+
 import dynamic from 'next/dynamic';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { PipelineKanban } from '@/components/dashboard/PipelineKanban';
@@ -5,10 +7,21 @@ import { InsightsFeed } from '@/components/dashboard/InsightsFeed';
 
 import { Users, FileText, MonitorPlay, TrendingUp } from 'lucide-react';
 
+import { useCandidates } from '@/context/CandidateContext';
+
 const TimeToHireChart = dynamic(() => import('@/components/dashboard/Charts').then((mod) => mod.TimeToHireChart), { ssr: false });
 const SkillsDemandChart = dynamic(() => import('@/components/dashboard/Charts').then((mod) => mod.SkillsDemandChart), { ssr: false });
 
 export default function Dashboard() {
+  const { candidates } = useCandidates();
+
+  const totalCandidates = candidates.length;
+  const avgScore = totalCandidates > 0 
+    ? Math.round(candidates.reduce((sum, c) => sum + (c.score || 0), 0) / totalCandidates) 
+    : 0;
+  
+  const interviewed = candidates.filter(c => c.stage === 'Interviewed' || c.stage === 'Hired').length;
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -20,29 +33,29 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
           title="Total Candidates" 
-          value="1,248" 
-          trend="+12% this month" 
+          value={totalCandidates.toString()} 
+          trend="Dynamic based on real data" 
           isPositive={true} 
           Icon={Users} 
         />
         <StatCard 
           title="Resumes Parsed" 
-          value="4,592" 
-          trend="+28% this month" 
+          value={totalCandidates.toString()} 
+          trend="Dynamic based on real data" 
           isPositive={true} 
           Icon={FileText} 
         />
         <StatCard 
           title="Interviews Done" 
-          value="312" 
-          trend="+5% this month" 
+          value={interviewed.toString()} 
+          trend="Dynamic based on real data" 
           isPositive={true} 
           Icon={MonitorPlay} 
         />
         <StatCard 
           title="Avg Talent Score" 
-          value="84/100" 
-          trend="+2.4 pts overall" 
+          value={`${avgScore}/100`} 
+          trend="Dynamic based on real data" 
           isPositive={true} 
           Icon={TrendingUp} 
         />
